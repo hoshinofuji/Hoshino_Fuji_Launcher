@@ -19,7 +19,7 @@ git commit -m "Initial HFML open-source release"
 # 用 GitHub 新仓库页面给出的地址设置 origin，然后推送 main。
 ```
 
-发布前再次确认美术署名为 `hoshinofuji`、代码 MIT、原创素材 CC BY 4.0，这意味着允许别人按许可复制、修改以及商用。只授权你有权授予的部分；Minecraft 相关标志和图案仍受其权利人规则约束。
+发布前再次确认美术署名为 `hoshinofuji`、代码 GPL-3.0-only、原创素材 CC BY 4.0，这意味着允许别人按许可复制、修改以及商用。只授权你有权授予的部分；Minecraft 相关标志和图案仍受其权利人规则约束。
 
 ## 仓库设置
 
@@ -39,7 +39,7 @@ git commit -m "Initial HFML open-source release"
 
 普通 push / PR 在 macOS、Windows、Linux x64 runner 上编译并运行无窗口测试；Linux 用于构建，产物桌面支持范围仍是 Mac / Windows。CI 不上传二进制。每周以及依赖变更时查询 OSV；网络查询失败也会让检查失败，避免误报为“无公告”。
 
-确认 `main` 检查通过、同步更新 Launcher.java 的 VERSION 和 CHANGELOG 后，为所选提交创建 `v0.2.0` 这类标签并推送。Release 工作流在受保护环境批准后进行：
+更新 Launcher.java 的 VERSION 和 CHANGELOG 并合入 `main`。等待构建检查通过后，从 GitHub Actions 在 `main` 上启动 **Prepare release draft** 工作流。工作流使用源码中声明的版本创建发行标签和草稿。
 
 1. 查询依赖公告，校验所有依赖哈希，编译，运行安全回归和发布扫描。
 2. 打包完整 HFML 源码、依赖对应源码、运行文件和许可证，校验清单中所有文件。

@@ -201,6 +201,24 @@ final class Minecraft {
     }
 
     GameLaunch command(Version version, String player, int memoryMb) throws IOException {
+        return command(version, player, memoryMb, null);
+    }
+
+    static Map<String, String> authenticationArguments(String player, MicrosoftAuth.Session session) {
+        if (session == null) {
+            String uuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + player)
+                    .getBytes(StandardCharsets.UTF_8)).toString().replace("-", "");
+            return Map.of("auth_player_name", player, "auth_uuid", uuid, "auth_access_token", "0",
+                    "auth_session", "0", "clientid", "", "auth_xuid", "", "user_type", "msa");
+        }
+        var profile = session.profile();
+        return Map.of("auth_player_name", profile.name(), "auth_uuid", profile.id(),
+                "auth_access_token", session.accessToken(),
+                "auth_session", "token:" + session.accessToken() + ":" + profile.id(),
+                "clientid", MicrosoftAuth.CLIENT_ID, "auth_xuid", session.xuid(), "user_type", "msa");
+    }
+
+    GameLaunch command(Version version, String player, int memoryMb, MicrosoftAuth.Session session) throws IOException {
         JsonObject data = version.manifest();
         String component = data.getAsJsonObject("javaVersion").get("component").getAsString();
         Path executable = gameJava(component);
@@ -232,18 +250,10 @@ final class Minecraft {
         Path legacyClasspath = null;
         try {
         Path natives = Files.createDirectories(SafeFiles.child(instance,"natives"));
-        String uuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + player)
-                .getBytes(StandardCharsets.UTF_8)).toString().replace("-", "");
         String separator = WINDOWS ? ";" : File.pathSeparator;
         String classpathValue = String.join(separator, classpath.stream().map(Path::toString).toList());
-        Map<String, String> values = Map.ofEntries(
-                Map.entry("auth_player_name", player),
-                Map.entry("auth_uuid", uuid),
-                Map.entry("auth_access_token", "0"),
-                Map.entry("auth_session", "0"),
-                Map.entry("clientid", ""),
-                Map.entry("auth_xuid", ""),
-                Map.entry("user_type", "msa"),
+        Map<String, String> values = new java.util.HashMap<>(authenticationArguments(player, session));
+        values.putAll(Map.ofEntries(
                 Map.entry("version_name", version.id()),
                 Map.entry("version_type", data.get("type").getAsString()),
                 Map.entry("game_directory", instance.toString()),
@@ -254,7 +264,7 @@ final class Minecraft {
                 Map.entry("classpath_separator", separator),
                 Map.entry("classpath", classpathValue),
                 Map.entry("launcher_name", "HFML"),
-                Map.entry("launcher_version", Launcher.VERSION));
+                Map.entry("launcher_version", Launcher.VERSION)));
 
         List<String> command = new ArrayList<>(List.of(executable.toString(),
                 "-Xmx" + memoryMb + "M", "-Dfile.encoding=UTF-8",

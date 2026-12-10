@@ -1,6 +1,6 @@
 # Third-party notices
 
-HFML original code is MIT; original art is CC BY 4.0 to the extent the author holds rights. Neither license replaces third-party licenses.
+Copyright (c) 2026 hoshinofuji. Starting with HFML v0.3.0, the launcher source code is licensed under GNU GPL version 3 only. The prior MIT notice is retained in `licenses/HFML-legacy-MIT.txt`. Original art is licensed under CC BY 4.0 to the extent the author holds rights. Third-party components retain their own licenses.
 
 | Component | Version / source | License and distribution |
 |---|---|---|

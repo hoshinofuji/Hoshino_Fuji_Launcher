@@ -76,6 +76,7 @@ public final class SecurityTests {
             var malformed = new ContentService.Release("bad","1","fabric","","https://evil.example/file","evil.jar","bad",3,"id",List.of("1.21"),List.of());
             denied(() -> service.download(malformed,existing), "missing trusted checksum");
             check(Files.readString(existing).equals("existing"), "bad metadata preserves installed file");
+            MicrosoftAuthTests.run();
             System.out.println("PASS " + passed + " security assertions");
         } finally { LoaderInstaller.removeTree(root); }
     }

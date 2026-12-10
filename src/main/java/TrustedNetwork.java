@@ -10,10 +10,14 @@ final class TrustedNetwork {
             "files.minecraftforge.net", "maven.minecraftforge.net", "maven.neoforged.net",
             "api.modrinth.com", "cdn.modrinth.com");
     static URI validate(String address) throws IOException {
+        return validate(address, HOSTS);
+    }
+
+    private static URI validate(String address, Set<String> hosts) throws IOException {
         try {
             URI uri = URI.create(address);
             if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
-                    || !HOSTS.contains(uri.getHost().toLowerCase(Locale.ROOT))
+                    || !hosts.contains(uri.getHost().toLowerCase(Locale.ROOT))
                     || uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)
                     || uri.getFragment() != null) throw new IOException("下载地址不在受信渠道列表");
             return uri;
@@ -21,10 +25,19 @@ final class TrustedNetwork {
     }
 
     static InputStream open(String address) throws IOException {
-        URI current = validate(address);
+        return open(address, HOSTS);
+    }
+
+    static InputStream openTerracottaPackage(String address) throws IOException {
+        return open(address, Set.of("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"));
+    }
+
+    private static InputStream open(String address, Set<String> hosts) throws IOException {
+        URI current = validate(address, hosts);
         for (int redirects = 0; redirects <= 5; redirects++) {
             var connection = (HttpURLConnection) current.toURL().openConnection();
             connection.setInstanceFollowRedirects(false);
+            connection.setUseCaches(false);
             connection.setConnectTimeout(15000);
             connection.setReadTimeout(45000);
             connection.setRequestProperty("User-Agent", "HFML/1.0 (open-source desktop launcher)");
@@ -35,7 +48,7 @@ final class TrustedNetwork {
                 String next = connection.getHeaderField("Location");
                 connection.disconnect();
                 if (next == null) throw new IOException("下载重定向缺少目标");
-                current = validate(current.resolve(next).toString());
+                current = validate(current.resolve(next).toString(), hosts);
                 continue;
             }
             if (code != 200) {

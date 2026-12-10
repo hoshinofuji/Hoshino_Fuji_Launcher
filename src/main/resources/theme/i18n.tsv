@@ -228,3 +228,18 @@ Minecraft {0} 运行中	Minecraft {0} 執行中	Minecraft {0} 執行中	Minecraf
 启动「{0}」后，在「单人游戏」列表里就能看到这张地图。	啟動「{0}」後，在「單人遊戲」列表中就能看到這張地圖。	啟動「{0}」後，在「單人遊戲」列表中就能看到這張地圖。	Launch “{0}” and you'll find it in the Singleplayer list.	「{0}」を起動すると、シングルプレイの一覧に表示されます。
 导入地图失败：{0}	匯入地圖失敗：{0}	匯入地圖失敗：{0}	Map import failed: {0}	ワールドを追加できませんでした：{0}
 压缩包里有不安全的路径：{0}	壓縮檔內有不安全的路徑：{0}	壓縮檔內有不安全的路徑：{0}	Unsafe path in archive: {0}	.zip に安全でないパスがあります：{0}
+游戏账户	遊戲帳戶	遊戲帳號	Game account	ゲームアカウント
+本地玩家	本機玩家	本機玩家	Local player	ローカルプレイヤー
+尚未保存微软账户	尚未儲存 Microsoft 帳戶	尚未儲存 Microsoft 帳號	No Microsoft accounts saved	Microsoft アカウントは未登録です
+使用本地玩家	使用本機玩家	使用本機玩家	Use local player	ローカルプレイヤーを使用
+使用所选账户	使用所選帳戶	使用所選帳號	Use selected account	選択したアカウントを使用
+移除所选账户	移除所選帳戶	移除所選帳號	Remove selected account	選択したアカウントを削除
+微软登录	Microsoft 登入	Microsoft 登入	Microsoft sign-in	Microsoft サインイン
+打开微软登录页	開啟 Microsoft 登入頁面	開啟 Microsoft 登入頁面	Open Microsoft sign-in	Microsoft サインインページを開く
+复制验证码	複製驗證碼	複製驗證碼	Copy code	コードをコピー
+正在申请设备代码…	正在申請裝置代碼…	正在要求裝置代碼…	Requesting a device code…	デバイスコードを取得中…
+在微软页面输入以下验证码，然后返回启动器。	在 Microsoft 頁面輸入以下驗證碼，然後返回啟動器。	在 Microsoft 頁面輸入以下驗證碼，然後返回啟動器。	Enter this code on Microsoft's page, then return to the launcher.	Microsoft のページでこのコードを入力し、ランチャーに戻ってください。
+正在更新账户…	正在更新帳戶…	正在更新帳號…	Updating account…	アカウントを更新中…
+已移除账户	已移除帳戶	已移除帳號	Account removed	アカウントを削除しました
+正在验证 Minecraft 账户…	正在驗證 Minecraft 帳戶…	正在驗證 Minecraft 帳號…	Verifying Minecraft account…	Minecraft アカウントを確認中…
+账户操作失败	帳戶操作失敗	帳號操作失敗	Account operation failed	アカウントの操作に失敗しました

@@ -16,7 +16,11 @@ macOS 如果启动脚本没有执行权限，先运行 `chmod +x Launch.command`
 
 启动器默认读取系统中的 `.minecraft` 安装目录，游戏文件通过官方渠道下载；独立实例保存在 JAR 旁的 `instances/`，可以用环境变量 `MC_LAUNCHER_INSTANCES` 指定新位置。升级前保留自己的存档。实例删除只尝试移入回收站，系统不支持时操作失败并保留文件。
 
-目前采用本地玩家模式，**没有微软账户登录、购买验证或联机认证实现**。不收集账户密码，不支持需要微软会话认证的在线服务；请合法持有游戏并遵守其条款。较旧的启动参数和旧式 natives 版本会明确提示不支持。加载器及模组是可执行第三方代码，只安装你信任的项目。
+在首页点击 **游戏账户 → 本地玩家**，选择 **微软登录**。在微软网页输入启动器显示的验证码，使用拥有 Minecraft Java 版授权的账户登录。登录成功后，启动器检查游戏授权及玩家档案，并选中该账号。账户窗口可切换账号、移除已保存的账号，或切回本地玩家模式。本地玩家模式无法登录需要微软会话的在线服务。
+
+启动器在游戏会话过期前按需刷新。刷新令牌由 macOS 钥匙串或 Windows 当前用户的 DPAPI 保护，账户列表仅保存玩家名称、UUID 和选择状态。macOS 可能提示授权访问钥匙串。正版启动会把短期游戏访问令牌交给 Minecraft 进程，启动器不会将其标准输出写入 `launcher-output.log`。加载器和模组与游戏同进程运行，请只安装可信项目。
+
+较旧的启动参数和旧式 natives 版本会明确提示不支持。
 
 ## 从源码构建
 
@@ -55,6 +59,16 @@ SHA-256 用于发现文件变化；GitHub 构建证明用于核对产物来源�
 
 ## 许可和鸣谢
 
-代码为 [MIT](LICENSE)；原创角色与原创素材为 [CC BY 4.0](LICENSE-ASSETS)，署名 **hoshinofuji**。角色和界面制作使用了 AI 辅助，许可限于作者有权授予的部分。JavaFX、Gson 及 Minecraft 相关权利见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。感谢社区依赖项目，以及 Claude / Codex 在开发整理中的辅助。
+自 v0.3.0 起，启动器源码采用 [GNU GPL 3.0-only](LICENSE)。历史 MIT 版权与许可声明见 [原 MIT 声明](licenses/HFML-legacy-MIT.txt)；原创角色与原创素材为 [CC BY 4.0](LICENSE-ASSETS)，署名 **hoshinofuji**。角色和界面制作使用了 AI 辅助，许可限于作者有权授予的部分。JavaFX、Gson 及 Minecraft 相关权利见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。感谢社区依赖项目，以及 Claude / Codex 在开发整理中的辅助。
 
 这是非官方项目，与 Mojang、Microsoft、Fabric、Forge、NeoForge、Modrinth 无隶属或背书关系。不随包分发 Minecraft 游戏本体、游戏资产、微软令牌或用户存档。
+
+## 多人联机
+
+从窗口上方打开「多人联机」。首次打开时，启动器自动下载并校验适合本机的官方陶瓦 v0.4.2 组件。macOS 首次安装需要在系统窗口授权，Windows 将组件配置到当前用户目录。房主点「创建房间」，再在 Minecraft 世界里选择「对局域网开放」，等房间号出现后发给好友。加入者粘贴房间号，连接成功后复制本地地址，在 Minecraft 的「多人游戏 → 直接连接」中使用。
+
+陶瓦发布地址：https://github.com/burningtnt/Terracotta/releases/tag/v0.4.2
+
+## 官方版本列表
+
+启动器启动及打开资源中心时自动读取 Mojang 官方版本清单。资源中心打开期间每五分钟检查一次，并显示最新正式版和预览版。暂时无法刷新时仍可查看本次启动期间已获取的版本列表。

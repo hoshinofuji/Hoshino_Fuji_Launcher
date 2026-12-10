@@ -30,13 +30,18 @@ final class Installer {
 
     Installer(Minecraft minecraft) { this.minecraft = minecraft; }
 
-    List<Entry> catalog() throws IOException {
+    record Catalog(List<Entry> versions, String latestRelease, String latestSnapshot) {}
+
+    Catalog catalog() throws IOException {
+        var manifest = json(fetch(CATALOG));
+        var latest = manifest.getAsJsonObject("latest");
         List<Entry> entries = new ArrayList<>();
-        for (var item : json(fetch(CATALOG)).getAsJsonArray("versions")) {
+        for (var item : manifest.getAsJsonArray("versions")) {
             var value = item.getAsJsonObject();
             entries.add(new Entry(str(value,"id"), str(value,"type"), str(value,"url"), str(value,"sha1")));
         }
-        return entries;
+        if (entries.isEmpty()) throw new IOException("Mojang 返回了空版本列表");
+        return new Catalog(List.copyOf(entries), str(latest, "release"), str(latest, "snapshot"));
     }
 
     Minecraft.Version install(Entry entry, Consumer<String> progress) throws Exception {

@@ -7,7 +7,7 @@ public final class NetworkChecks {
         Path root=Files.createTempDirectory("hfml-network-").toRealPath();
         try {
             Minecraft game=new Minecraft(root.resolve("game"));
-            var catalog=new Installer(game).catalog();
+            var catalog=new Installer(game).catalog().versions();
             if(catalog.isEmpty())throw new AssertionError("Empty Mojang catalog");
             var loaders=new LoaderInstaller(game);
             for(String type:List.of("Fabric","Forge","NeoForge")) {

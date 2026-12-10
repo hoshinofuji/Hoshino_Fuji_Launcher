@@ -21,25 +21,32 @@ import javafx.util.Duration;
 
 
 public final class Launcher extends Application {
-    static final String VERSION = "0.2.0";
+    static final String VERSION = "0.3.0";
     static final String NAME = "Hoshino Fuji Launcher";
     private final StackPane pages = new StackPane();
     private final ToggleGroup navigation = new ToggleGroup();
     private Stage window;
+    private MultiplayerWindow multiplayer;
     private final Minecraft minecraft = new Minecraft();
     private final ComboBox<Minecraft.Version> versions = new ComboBox<>();
     private final TextField player = new TextField("LocalPlayer");
     private final ComboBox<Integer> memory = new ComboBox<>();
+    private final Accounts accounts = new Accounts();
+    private final Button account = new Button();
+    private MicrosoftAuth.Profile activeProfile;
+    private String localPlayer = "LocalPlayer";
     private final Button launch = new Button("启动游戏");
     private final Label status = new Label("选择一个已安装的原版版本");
     private volatile String result;
     private boolean running;
     private final Installer installer = new Installer(minecraft);
     private final Button refreshCatalog = new Button("获取官方列表");
+    private final Label catalogStatus = new Label("正在获取 Mojang 版本清单…");
+    private boolean catalogLoading;
     private final ComboBox<Installer.Entry> available = new ComboBox<>();
     private final ComboBox<String> category = new ComboBox<>();
     private final Button install = new Button("下载安装");
-    private java.util.List<Installer.Entry> catalog = java.util.List.of();
+    private Installer.Catalog catalog = new Installer.Catalog(java.util.List.of(), "", "");
     private volatile String progress;
     private boolean installing;
 
@@ -78,6 +85,18 @@ public final class Launcher extends Application {
         install.setOnAction(event -> installVersion());
         updateInstallButton();
         window = stage;
+        try {
+            activeProfile = accounts.store.profiles().stream()
+                    .filter(profile -> profile.id().equals(accounts.store.selected())).findFirst().orElse(null);
+        } catch (java.io.IOException failure) {
+            status.setText(failure.getMessage());
+        }
+        account.setId("game-account");
+        displayAccount(activeProfile);
+        account.setOnAction(event -> {
+            if (!running) new AccountDialog(window, getHostServices(), accounts, activeProfile,
+                    this::displayAccount, status::setText);
+        });
 
         // All pages use these same controls and version collection, keeping the active instance consistent.
         versions.valueProperty().addListener((observable, before, currentVersion) -> {
@@ -94,7 +113,8 @@ public final class Launcher extends Application {
         HBox current = new HBox(14, icon("layers"), field("当前实例", versions));
         current.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(current.getChildren().get(1), Priority.ALWAYS);
-        HBox identity = new HBox(18, field("玩家名", player), field("内存分配（MB）", memory));
+        HBox identity = new HBox(18, field("玩家名", player), field("内存分配（MB）", memory),
+                field("游戏账户", account));
         launch.getStyleClass().add("primary");
         launch.setGraphic(icon("play"));
         launch.setMaxWidth(Double.MAX_VALUE);
@@ -157,7 +177,16 @@ public final class Launcher extends Application {
         Label brand = new Label(NAME, icon("cube"));
         brand.getStyleClass().add("brand");
         brand.setMinWidth(Region.USE_PREF_SIZE);
-        HBox header = new HBox(14, brand);
+        Region headerSpace = new Region();
+        HBox.setHgrow(headerSpace, Priority.ALWAYS);
+        Button multiplayerButton = new Button("多人联机");
+        multiplayerButton.setOnAction(event -> {
+            if (multiplayer == null) multiplayer = new MultiplayerWindow(stage,
+                    () -> activeProfile == null ? player.getText().trim() : activeProfile.name(),
+                    getHostServices()::showDocument);
+            multiplayer.show();
+        });
+        HBox header = new HBox(14, brand, headerSpace, multiplayerButton);
         header.getStyleClass().add("header");
         header.setAlignment(Pos.CENTER_LEFT);
         VBox root = new VBox(header,body);
@@ -173,7 +202,12 @@ public final class Launcher extends Application {
                 status.setText(installing ? "正在安装，请等待下载完成" : "请先从 Minecraft 退出游戏");
             }
         });
-        stage.setOnHidden(event -> { refresh.stop(); skin.stop(); });
+        Timeline catalogRefresh = new Timeline(new KeyFrame(Duration.minutes(5), event -> {
+            if (pages.getChildren().get(2).isVisible()) loadCatalog();
+        }));
+        catalogRefresh.setCycleCount(Timeline.INDEFINITE);
+        catalogRefresh.play();
+        stage.setOnHidden(event -> { refresh.stop(); catalogRefresh.stop(); skin.stop(); });
         stage.setTitle(NAME);
         Scene scene = new Scene(root, 1180, 750);
         scene.getStylesheets().add(Launcher.class.getResource("/theme/launcher.css").toExternalForm());
@@ -183,6 +217,11 @@ public final class Launcher extends Application {
         stage.show();
         skin.start();
         loadCatalog();
+    }
+
+    @Override
+    public void stop() {
+        if (multiplayer != null) multiplayer.shutdown();
     }
 
     private void browseContent() {
@@ -261,7 +300,8 @@ public final class Launcher extends Application {
         refreshCatalog.getStyleClass().add("link-button");
         HBox title = new HBox(12,heading("官方版本下载"),refreshCatalog);
         title.setAlignment(Pos.CENTER_LEFT);
-        VBox downloads = new VBox(18,title,new HBox(10,category,available),install);
+        catalogStatus.setWrapText(true);
+        VBox downloads = new VBox(14,title,catalogStatus,new HBox(10,category,available),install);
         downloads.getStyleClass().add("card");
         Button browse = action("模组与材质包", "puzzle", this::browseContent);
         Button loaders = action("安装加载器", "layers", this::installLoader);
@@ -294,6 +334,7 @@ public final class Launcher extends Application {
             pages.getChildren().get(i).setManaged(i == index);
         }
         if (navigation.getToggles().size() > index) navigation.selectToggle(navigation.getToggles().get(index));
+        if (index == 2) loadCatalog();
     }
 
     private static Button action(String label,String symbol,Runnable task) {
@@ -323,6 +364,8 @@ public final class Launcher extends Application {
     }
 
     private void loadCatalog() {
+        if (catalogLoading || installing) return;
+        catalogLoading = true;
         refreshCatalog.setDisable(true);
         refreshCatalog.setText("正在获取…");
         updateInstallButton();
@@ -331,12 +374,17 @@ public final class Launcher extends Application {
                 var entries = installer.catalog();
                 javafx.application.Platform.runLater(() -> {
                     catalog = entries;
+                    catalogStatus.setText("最新正式版 " + catalog.latestRelease()
+                            + "  ·  最新预览版 " + catalog.latestSnapshot());
                     filterCatalog();
                 });
             } catch (Exception e) {
-                javafx.application.Platform.runLater(() -> status.setText("官方列表获取失败，请重试：" + e.getMessage()));
+                javafx.application.Platform.runLater(() -> catalogStatus.setText(catalog.versions().isEmpty()
+                        ? "暂时无法获取官方列表，请点击刷新重试。"
+                        : "官方列表刷新失败，仍可使用上次获取的版本。"));
             } finally {
                 javafx.application.Platform.runLater(() -> {
+                    catalogLoading = false;
                     refreshCatalog.setText("刷新官方列表");
                     refreshCatalog.setDisable(installing);
                     updateInstallButton();
@@ -351,9 +399,12 @@ public final class Launcher extends Application {
             case "快照 / 预发布" -> "snapshot";
             default -> "";
         };
-        available.getItems().setAll(catalog.stream()
-                .filter(entry -> type.isEmpty() || entry.type().equals(type)).toList());
-        available.getSelectionModel().selectFirst();
+        var selected = available.getValue();
+        var entries = catalog.versions().stream()
+                .filter(entry -> type.isEmpty() || entry.type().equals(type)).toList();
+        available.getItems().setAll(entries);
+        entries.stream().filter(entry -> selected != null && entry.id().equals(selected.id())).findFirst()
+                .ifPresentOrElse(available.getSelectionModel()::select, available.getSelectionModel()::selectFirst);
         updateInstallButton();
     }
 
@@ -361,7 +412,7 @@ public final class Launcher extends Application {
         var entry = available.getValue();
         boolean local = entry != null && versions.getItems().stream().anyMatch(v -> v.id().equals(entry.id()));
         install.setText(local ? "校验安装" : "下载安装");
-        install.setDisable(entry == null || installing || running || refreshCatalog.isDisabled());
+        install.setDisable(entry == null || installing || running);
     }
 
     private void installVersion() {
@@ -395,7 +446,7 @@ public final class Launcher extends Application {
         progress = null;
         available.setDisable(false);
         category.setDisable(false);
-        refreshCatalog.setDisable(false);
+        refreshCatalog.setDisable(catalogLoading);
         versions.setDisable(false);
         launch.setDisable(versions.getValue() == null);
         updateInstallButton();
@@ -425,9 +476,18 @@ public final class Launcher extends Application {
         return field;
     }
 
+    private void displayAccount(MicrosoftAuth.Profile profile) {
+        if (activeProfile == null && !player.isDisabled()) localPlayer = player.getText();
+        activeProfile = profile;
+        account.setText(profile == null ? "本地玩家" : profile.name());
+        player.setText(profile == null ? localPlayer : profile.name());
+        player.setDisable(profile != null);
+    }
+
     private void launchGame() {
+        MicrosoftAuth.Profile profile = activeProfile;
         String name = player.getText().trim();
-        if (!name.matches("[A-Za-z0-9_]{3,16}")) {
+        if (profile == null && !name.matches("[A-Za-z0-9_]{3,16}")) {
             status.setText("玩家名需为 3–16 个英文字母、数字或下划线");
             player.requestFocus();
             return;
@@ -439,16 +499,37 @@ public final class Launcher extends Application {
         running = true;
         updateInstallButton();
         launch.setDisable(true);
-        status.setText("Minecraft " + version.id() + " 运行中");
+        account.setDisable(true);
+        status.setText(profile == null ? "Minecraft " + version.id() + " 运行中" : "正在验证 Minecraft 账户…");
         Thread.ofPlatform().daemon().name("minecraft-output").start(() -> {
             int exitCode;
-            try (var gameLaunch = minecraft.command(version, name, memoryMb)) {
+            MicrosoftAuth.Session session;
+            try {
+                session = profile == null ? null : accounts.session(profile);
+            } catch (java.io.IOException failure) {
+                result = "启动失败：" + failure.getMessage();
+                return;
+            } catch (Exception failure) {
+                result = "启动失败：无法验证 Minecraft 账户";
+                return;
+            }
+            try (var gameLaunch = minecraft.command(version, name, memoryMb, session)) {
                 ProcessBuilder builder = gameLaunch.builder();
-                builder.redirectOutput(new java.io.File(builder.directory(), "launcher-output.log"));
+                if (session == null) {
+                    builder.redirectOutput(new java.io.File(builder.directory(), "launcher-output.log"));
+                } else {
+                    builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+                    javafx.application.Platform.runLater(() -> {
+                        displayAccount(session.profile());
+                        status.setText("Minecraft " + version.id() + " 运行中");
+                    });
+                }
                 Process game = builder.start();
                 exitCode = game.waitFor();
-            } catch (Exception exception) {
-                result = "启动失败：" + exception.getMessage();
+            } catch (Exception failure) {
+                String message = failure.getMessage();
+                if (session != null && message != null) message = message.replace(session.accessToken(), "[已隐藏]");
+                result = "启动失败：" + message;
                 return;
             }
             result = exitCode == 0 ? "游戏已退出（退出码 0）"
@@ -463,6 +544,7 @@ public final class Launcher extends Application {
             status.setText(finished);
             result = null;
             running = false;
+            account.setDisable(false);
             updateInstallButton();
             launch.setDisable(false);
         }
